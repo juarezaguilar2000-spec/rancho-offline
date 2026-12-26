@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RanchoOffline — Ganadería y Siembras sin Internet</title>
+  <style>
+    :root {
+      --bg: #f4f6f1;
+      --surface: #ffffff;
+      --surface-2: #eef2e8;
+      --ink: #172318;
+      --muted: #526353;
+      --line: #d6dfd2;
+      --primary: #1f5c35;
+      --primary-hover: #174728;
+      --primary-soft: #e3efe7;
+      --accent: #a86b1a;
+      --accent-soft: #fbf2e4;
+      --danger: #9f2d20;
+      --danger-soft: #fdebe8;
+      --ok: #1f6b3b;
+      --ok-soft: #e4f4ea;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 10px rgba(23, 35, 24, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.16);
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 0.76rem;
+      opacity: 0.88;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .offline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255,255,255,0.18);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .dot-ok {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #8ef2ad;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 8px 14px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      position: sticky;
+      top: 62px;
+      z-index: 25;
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 9px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: var(--surface-2); color: var(--ink); }
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #b7d2c1;
+    }
+    .badge-count {
+      background: var(--danger);
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .main {
+      flex: 1;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .page-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .page-head h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+    .page-head p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .grid-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-val {
+      font-size: 1.7rem;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--ink);
+    }
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: #ebb9b3;
+      color: var(--danger);
+    }
+    .btn-sm {
+      min-height: 32px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+    .btn-ghost-light {
+      background: rgba(255,255,255,0.14);
+      border-color: rgba(255,255,255,0.32);
+      color: #fff;
+    }
+    .btn-ghost-light:hover { background: rgba(255,255,255,0.24); }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .field label {
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--ink);
+    }
+    .field textarea { min-height: 76px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+      border-color: var(--primary);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0 12px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+    .tag-ok { background: var(--ok-soft); color: var(--ok); }
+    .tag-warn { background: var(--accent-soft); color: var(--accent); }
+    .tag-danger { background: var(--danger-soft); color: var(--danger); }
+
+    .alert-item {
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .alert-item.urgent { border-left-color: var(--danger); background: #fff9f8; }
+    .alert-item.done { border-left-color: var(--ok); opacity: 0.75; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      background: var(--surface);
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+    th {
+      background: var(--surface-2);
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      flex: 0 0 auto;
+    }
+    .photo-preview {
+      margin-top: 6px;
+      width: 100%;
+      max-height: 170px;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      display: none;
+    }
+    .photo-preview.show { display: block; }
+
+    .scanner-box {
+      border: 2px dashed #8cb099;
+      background: #f8fbf9;
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .scanner-video-wrap {
+      position: relative;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #0f1711;
+      max-width: 460px;
+      margin: 10px auto;
+      display: none;
+    }
+    .scanner-video-wrap.active { display: block; }
+    .scanner-video-wrap video {
+      width: 100%;
+      height: 250px;
+      object-fit: cover;
+      display: block;
+    }
+    .scanner-reticle {
+      position: absolute;
+      inset: 22% 14%;
+      border: 2px solid #8ef2ad;
+      border-radius: 10px;
+      box-shadow: 0 0 0 9999px rgba(0,0,0,0.35);
+      pointer-events: none;
+    }
+
+    .potrero-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .potrero-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .potrero-card.occupied {
+      border-color: #79ad8c;
+      background: #f7fbf8;
+    }
+    .bar-bg {
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 16, 0.55);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.28);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { margin: 0; font-size: 1.2rem; }
+
+    .toast-wrap {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+    .toast {
+      background: var(--ink);
+      color: #fff;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .toolbar input, .toolbar select {
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      font-size: 0.88rem;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .history-item {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 0.86rem;
+    }
+
+    @media print {
+      .topbar, .nav, .btn, .toolbar, .scanner-box, .toast-wrap { display: none !important; }
+      .main { max-width: 100%; padding: 0; }
+      .card, .kpi { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M4 10c0-3 3-5 8-5s8 2 8 5v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6Z"/>
+          <path d="M3 7c1.5 1 2.5 2 3 3M21 7c-1.5 1-2.5 2-3 3"/>
+          <circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">RanchoOffline</div>
+        <div class="brand-sub">
+          <span class="offline-pill"><span class="dot-ok"></span>Modo sin internet (IndexedDB)</span>
+          <span id="storage-stats"></span>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-sm btn-ghost-light" id="btn-export-json" type="button">Respaldar JSON</button>
+      <label class="btn btn-sm btn-ghost-light" style="cursor:pointer;margin:0;">
+        Restaurar JSON
+        <input type="file" id="input-import-json" accept="application/json" style="display:none;" />
+      </label>
+      <button class="btn btn-sm btn-ghost-light" id="btn-open-sync" type="button">Sincronizar <span id="net-status-badge">Offline</span></button>
+      <button class="btn btn-sm btn-ghost-light" id="btn-print" type="button">Imprimir / PDF</button>
+    </div>
+  </header>
+
+  <nav class="nav" role="tablist" aria-label="Secciones de la aplicación">
+    <button class="nav-btn active" data-view="dashboard" type="button">Panel</button>
+    <button class="nav-btn" data-view="scan" type="button">Escanear Arete</button>
+    <button class="nav-btn" data-view="herd" type="button">Ganado</button>
+    <button class="nav-btn" data-view="repro" type="button">Partos y Destetes</button>
+    <button class="nav-btn" data-view="health" type="button">Sanidad y Tareas <span class="badge-count" id="nav-alert-count">0</span></button>
+    <button class="nav-btn" data-view="potreros" type="button">Potreros</button>
+    <button class="nav-btn" data-view="crops" type="button">Siembras y Campo</button>
+    <button class="nav-btn" data-view="guide" type="button">Guía de Crianza</button>
+  </nav>
+
+  <main class="main">
+    <section class="view active" id="view-dashboard">
+      <div class="page-head">
+        <div>
+          <h1>Panel del Rancho</h1>
+          <p>Todo guardado localmente en este dispositivo. Funciona sin señal celular ni Wi-Fi.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="quick-scan-btn" type="button">Escanear / Buscar Arete</button>
+          <button class="btn btn-accent" id="quick-add-animal-btn" type="button">+ Registrar Animal</button>
+        </div>
+      </div>
+
+      <div class="grid-kpis" id="kpi-row"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title">Trabajos Pendientes y Recordatorios</h2>
+          <div id="dash-alerts"></div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Distribución por Categoría</h2>
+          <canvas id="chart-categories" height="220" style="width:100%;max-height:240px;"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Estado de Potreros y Siembras Activas</h2>
+        <div id="dash-summary-lists" class="grid-2"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-scan">
+      <div class="page-head">
+        <div>
+          <h1>Escáner y Registro por Arete</h1>
+          <p>Escanea con cámara (QR/código de barras o foto del arete) o escribe el número. Si ya existe, abre su ficha; si no, lo registra.</p>
+        </div>
+      </div>
+
+      <div class="scanner-box">
+        <div class="toolbar">
+          <select id="camera-device-select" aria-label="Seleccionar cámara" style="max-width:240px;">
+            <option value="">Cámara trasera (automática)</option>
+          </select>
+          <button class="btn btn-primary" id="btn-start-camera" type="button">Activar Cámara</button>
+          <button class="btn" id="btn-capture-frame" type="button" disabled>Capturar Foto</button>
+          <button class="btn" id="btn-stop-camera" type="button" disabled>Detener Cámara</button>
+          <label class="btn" style="cursor:pointer;margin:0;">
+            Foto de Arete / Leer
+            <input type="file" id="scan-photo-input" accept="image/*" capture="environment" style="display:none;" />
+          </label>
+          <span class="tag" id="scanner-capability">Verificando lector…</span>
+        </div>
+
+        <div class="scanner-video-wrap" id="scanner-video-wrap">
+          <video id="scanner-video" playsinline muted></video>
+          <div class="scanner-reticle"></div>
+        </div>
+
+        <div class="form-grid" style="align-items:end;margin-top:10px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="scan-ear-input">Número o código de arete</label>
+            <input type="text" id="scan-ear-input" placeholder="Ej. MX-101 o B-305" autocomplete="off" />
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btn-scan-lookup" type="button">Buscar / Abrir Ficha</button>
+            <button class="btn btn-accent" id="btn-scan-register" type="button">Registrar Nuevo con este Arete</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="scan-result-card"></div>
+    </section>
+
+    <section class="view" id="view-herd">
+      <div class="page-head">
+        <div>
+          <h1>Inventario de Ganado</h1>
+          <p>Identificación por vaca, toro, becerrita, torito, novillona o novillo, con fotografía de arete y fierro.</p>
+        </div>
+        <button class="btn btn-primary" id="btn-new-animal" type="button">+ Nuevo Animal</button>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <input type="search" id="herd-search" placeholder="Buscar por arete, fierro, color o detalle…" style="min-width:230px;flex:1;" />
+          <select id="herd-filter-category">
+            <option value="">Todas las categorías</option>
+            <option value="vaca">Vaca</option>
+            <option value="toro">Toro</option>
+            <option value="becerrita">Becerrita</option>
+            <option value="torito">Torito</option>
+            <option value="novillona">Novillona</option>
+            <option value="novillo">Novillo</option>
+          </select>
+          <select id="herd-filter-status">
+            <option value="">Todos los estados</option>
+            <option value="activo">Activo</option>
+            <option value="destetado">Destetado</option>
+            <option value="vendido">Vendido</option>
+            <option value="baja">Baja</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Foto</th>
+                <th>Arete</th>
+                <th>Categoría</th>
+                <th>Fierro</th>
+                <th>Color / Peso</th>
+                <th>Potrero</th>
+                <th>Sanidad / Repro</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="herd-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-repro">
+      <div class="page-head">
+        <div>
+          <h1>Partos, Gestación y Destetes</h1>
+          <p>Control de número de partos, fecha de monta/servicio, parto probable (283 días), destete automático y registro de becerros.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Registrar Evento Reproductivo o Destete</h2>
+        <form id="repro-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="repro-dam-id">Hembra (Vaca / Novillona)</label>
+              <select id="repro-dam-id" required></select>
+            </div>
+            <div class="field">
+              <label for="repro-service-date">Fecha en que quedó cargada (servicio)</label>
+              <input type="date" id="repro-service-date" required />
+            </div>
+            <div class="field">
+              <label for="repro-calving-date">Fecha de parto (si ya parió)</label>
+              <input type="date" id="repro-calving-date" />
+            </div>
+            <div class="field">
+              <label for="repro-calf-sex">Cría (si ya parió)</label>
+              <select id="repro-calf-sex">
+                <option value="">Aún en gestación</option>
+                <option value="becerrita">Becerrita</option>
+                <option value="torito">Torito</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="repro-calf-ear">Arete del becerro/a</label>
+              <input type="text" id="repro-calf-ear" placeholder="Ej. B-109" />
+            </div>
+            <div class="field">
+              <label for="repro-weaning-date">Fecha de destete (real o programada)</label>
+              <input type="date" id="repro-weaning-date" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="repro-notes">Detalles del parto o complicaciones</label>
+            <input type="text" id="repro-notes" placeholder="Ej. Parto normal, retención placentaria, asistencia…" />
+          </div>
+          <button class="btn btn-primary" type="submit">Guardar Registro Reproductivo</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Historial Reproductivo</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Hembra</th>
+                <th>Parto #</th>
+                <th>Servicio</th>
+                <th>Parto Probable / Real</th>
+                <th>Cría / Arete</th>
+                <th>Destete</th>
+                <th>Notas</th>
+              </tr>
+            </thead>
+            <tbody id="repro-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-health">
+      <div class="page-head">
+        <div>
+          <h1>Sanidad, Vitaminas y Trabajos Pendientes</h1>
+          <p>Registra vitaminación y desparasitación; la app genera recordatorios automáticos de refuerzo y destete.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title">Aplicar Vitamina / Desparasitante</h2>
+          <form id="health-form">
+            <div class="field">
+              <label for="health-animal-id">Animal</label>
+              <select id="health-animal-id" required></select>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="health-type">Tipo</label>
+                <select id="health-type">
+                  <option value="desparasitante">Desparasitante</option>
+                  <option value="vitaminacion">Vitaminación</option>
+                  <option value="vacuna">Vacuna</option>
+                  <option value="incidente">Incidente / Detalle clínico</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="health-date">Fecha de aplicación</label>
+                <input type="date" id="health-date" required />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="health-product">Producto / Dosis</label>
+                <input type="text" id="health-product" placeholder="Ej. Ivermectina 1% — 5 ml" />
+              </div>
+              <div class="field">
+                <label for="health-next-days">Refuerzo en (días)</label>
+                <input type="number" id="health-next-days" value="90" min="0" max="730" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="health-notes">Detalles / Observaciones</label>
+              <input type="text" id="health-notes" placeholder="Ej. Cojera leve, garrapata, fiebre…" />
+            </div>
+            <button class="btn btn-primary" type="submit">Registrar y Programar Recordatorio</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Crear Recordatorio Manual de Campo</h2>
+          <form id="task-form">
+            <div class="field">
+              <label for="task-title">Trabajo a realizar</label>
+              <input type="text" id="task-title" required placeholder="Ej. Revisar cerca eléctrica potrero norte" />
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="task-due">Fecha programada</label>
+                <input type="date" id="task-due" required />
+              </div>
+              <div class="field">
+                <label for="task-area">Área / Arete</label>
+                <input type="text" id="task-area" placeholder="Ej. Potrero 2 o MX-101" />
+              </div>
+            </div>
+            <button class="btn btn-accent" type="submit">Agregar Recordatorio</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Recordatorios y Tareas</h2>
+        <div id="health-tasks-list"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-potreros">
+      <div class="page-head">
+        <div>
+          <h1>Divisiones de Potrero y Rotación</h1>
+          <p>Registra entrada y salida del ganado a cada división para controlar descanso del pasto y carga animal.</p>
+        </div>
+        <button class="btn btn-primary" id="btn-new-potrero" type="button">+ Nueva División</button>
+      </div>
+
+      <div class="potrero-grid" id="potreros-grid"></div>
+
+      <div class="card" style="margin-top:16px;">
+        <h2 class="card-title">Bitácora de Entradas y Salidas</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Potrero</th>
+                <th>Animal / Lote</th>
+                <th>Entrada</th>
+                <th>Salida</th>
+                <th>Días</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="movements-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-crops">
+      <div class="page-head">
+        <div>
+          <h1>Siembras y Labores del Campo</h1>
+          <p>Control de parcelas, cultivos, fechas de siembra, fertilización, riego/fumigación y cosecha estimada.</p>
+        </div>
+        <button class="btn btn-primary" id="btn-new-crop" type="button">+ Nueva Siembra</button>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parcela</th>
+                <th>Cultivo / Pastura</th>
+                <th>Superficie</th>
+                <th>Siembra</th>
+                <th>Cosecha Est.</th>
+                <th>Estado</th>
+                <th>Labores</th>
+              </tr>
+            </thead>
+            <tbody id="crops-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-guide">
+      <div class="page-head">
+        <div>
+          <h1>Guía Práctica de Manejo, Cuidado y Crianza</h1>
+          <p>Parámetros de referencia para decisiones rápidas en campo (ajústalos según tu veterinario y clima local).</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title">Reproducción y Cría</h2>
+          <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;">
+            <li><strong>Gestación bovina:</strong> ~283 días promedio (rango 275–292 días).</li>
+            <li><strong>Calostro:</strong> fundamental en las primeras 2–6 horas de vida del becerro.</li>
+            <li><strong>Curación de ombligo:</strong> yodo al 7–10% en el primer día para evitar infecciones.</li>
+            <li><strong>Destete habitual:</strong> entre 6 y 8 meses (180–240 días), según condición de la madre y pasto.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Rotación de Potreros y Sanidad</h2>
+          <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;">
+            <li><strong>Descanso de pastura:</strong> 25–45 días según lluvia y especie forrajera.</li>
+            <li><strong>Vitaminación y desparasitación:</strong> registra siempre lote, fecha y refuerzo; evita subdosificar.</li>
+            <li><strong>Respaldo sin internet:</strong> exporta el archivo JSON periódicamente y guárdalo en tarjeta SD o computadora.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="modal-animal" role="dialog" aria-modal="true" aria-labelledby="modal-animal-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modal-animal-title">Registrar / Editar Animal</h2>
+      <button class="btn btn-sm" id="close-modal-animal" type="button">Cerrar</button>
+    </div>
+    <form id="animal-form">
+      <input type="hidden" id="animal-id" />
+      <div class="form-grid">
+        <div class="field">
+          <label for="animal-ear">Número de arete *</label>
+          <input type="text" id="animal-ear" required placeholder="Ej. MX-410" />
+        </div>
+        <div class="field">
+          <label for="animal-category">Categoría *</label>
+          <select id="animal-category" required>
+            <option value="vaca">Vaca</option>
+            <option value="toro">Toro</option>
+            <option value="becerrita">Becerrita</option>
+            <option value="torito">Torito</option>
+            <option value="novillona">Novillona</option>
+            <option value="novillo">Novillo</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="animal-birth">Fecha de nacimiento</label>
+          <input type="date" id="animal-birth" />
+        </div>
+        <div class="field">
+          <label for="animal-weight">Peso (kg)</label>
+          <input type="number" id="animal-weight" step="0.5" min="0" placeholder="Ej. 380" />
+        </div>
+        <div class="field">
+          <label for="animal-color">Color</label>
+          <input type="text" id="animal-color" placeholder="Ej. Pinto negro, bayo, cebú" />
+        </div>
+        <div class="field">
+          <label for="animal-brand-text">Fierro (letras / número)</label>
+          <input type="text" id="animal-brand-text" placeholder="Ej. R7M" />
+        </div>
+        <div class="field">
+          <label for="animal-parturitions">Número de partos</label>
+          <input type="number" id="animal-parturitions" min="0" value="0" />
+        </div>
+        <div class="field">
+          <label for="animal-pregnant-date">Fecha en que quedó cargada</label>
+          <input type="date" id="animal-pregnant-date" />
+        </div>
+        <div class="field">
+          <label for="animal-last-calving">Última fecha de parto</label>
+          <input type="date" id="animal-last-calving" />
+        </div>
+        <div class="field">
+          <label for="animal-weaning">Fecha de destete</label>
+          <input type="date" id="animal-weaning" />
+        </div>
+        <div class="field">
+          <label for="animal-potrero">Potrero actual</label>
+          <select id="animal-potrero"></select>
+        </div>
+        <div class="field">
+          <label for="animal-status">Estado</label>
+          <select id="animal-status">
+            <option value="activo">Activo</option>
+            <option value="destetado">Destetado</option>
+            <option value="vendido">Vendido</option>
+            <option value="baja">Baja</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="animal-ear-photo">Fotografía del arete</label>
+          <input type="file" id="animal-ear-photo" accept="image/*" capture="environment" />
+          <img id="preview-ear-photo" class="photo-preview" alt="Vista previa de arete" />
+        </div>
+        <div class="field">
+          <label for="animal-brand-photo">Fotografía del fierro</label>
+          <input type="file" id="animal-brand-photo" accept="image/*" capture="environment" />
+          <img id="preview-brand-photo" class="photo-preview" alt="Vista previa de fierro" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="animal-features">Características y cualquier detalle / incidente</label>
+        <textarea id="animal-features" placeholder="Cuernos, cicatrices, temperamento, mastitis, cojera, etc."></textarea>
+      </div>
+
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+        <button class="btn btn-danger" id="btn-delete-animal" type="button" style="display:none;margin-right:auto;">Eliminar</button>
+        <button class="btn" id="cancel-modal-animal" type="button">Cancelar</button>
+        <button class="btn btn-primary" type="submit">Guardar Animal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-detail" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="detail-title">Ficha del Animal</h2>
+      <button class="btn btn-sm" id="close-modal-detail" type="button">Cerrar</button>
+    </div>
+    <div id="detail-body"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-potrero" role="dialog" aria-modal="true">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-head">
+      <h2>Nueva División de Potrero</h2>
+      <button class="btn btn-sm" id="close-modal-potrero" type="button">Cerrar</button>
+    </div>
+    <form id="potrero-form">
+      <div class="field">
+        <label for="potrero-name">Nombre / División *</label>
+        <input type="text" id="potrero-name" required placeholder="Ej. Potrero 4 - El Cedro" />
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="potrero-ha">Hectáreas</label>
+          <input type="number" id="potrero-ha" step="0.1" min="0.1" value="5" />
+        </div>
+        <div class="field">
+          <label for="potrero-rest">Descanso ideal (días)</label>
+          <input type="number" id="potrero-rest" min="1" value="35" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="potrero-grass">Tipo de pasto</label>
+        <input type="text" id="potrero-grass" placeholder="Ej. Insurgente, Mombasa, Estrella" />
+      </div>
+      <button class="btn btn-primary" type="submit">Guardar Potrero</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-crop" role="dialog" aria-modal="true">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <h2>Nueva Siembra</h2>
+      <button class="btn btn-sm" id="close-modal-crop" type="button">Cerrar</button>
+    </div>
+    <form id="crop-form">
+      <div class="form-grid">
+        <div class="field">
+          <label for="crop-plot">Parcela *</label>
+          <input type="text" id="crop-plot" required placeholder="Ej. Tabla 2" />
+        </div>
+        <div class="field">
+          <label for="crop-name">Cultivo / Pastura *</label>
+          <input type="text" id="crop-name" required placeholder="Ej. Maíz criollo, Sorgo forrajero" />
+        </div>
+        <div class="field">
+          <label for="crop-area">Superficie (ha)</label>
+          <input type="number" id="crop-area" step="0.1" min="0.1" value="3" />
+        </div>
+        <div class="field">
+          <label for="crop-date">Fecha de siembra *</label>
+          <input type="date" id="crop-date" required />
+        </div>
+        <div class="field">
+          <label for="crop-cycle">Ciclo estimado (días)</label>
+          <input type="number" id="crop-cycle" min="10" value="120" />
+        </div>
+        <div class="field">
+          <label for="crop-status">Estado</label>
+          <select id="crop-status">
+            <option value="crecimiento">En crecimiento</option>
+            <option value="listo">Listo para cosecha/pastoreo</option>
+            <option value="cosechado">Cosechado</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="crop-notes">Fertilización, riego o notas</label>
+        <input type="text" id="crop-notes" placeholder="Ej. Primera aplicación de urea, control de maleza" />
+      </div>
+      <button class="btn btn-primary" type="submit">Guardar Siembra</button>
+    </form>
+  </div>
+</div>
+
+
+<div class="modal-backdrop" id="modal-sync" role="dialog" aria-modal="true" aria-labelledby="modal-sync-title">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head">
+      <h2 id="modal-sync-title">Sincronización Multidispositivo</h2>
+      <button class="btn btn-sm" id="close-modal-sync" type="button">Cerrar</button>
+    </div>
+    <p style="margin:0 0 12px;color:var(--muted);font-size:0.9rem;">
+      Trabaja sin internet en cualquier navegador y, al reconectarte, sincroniza entre teléfonos, tablets o PCs mediante tu propio punto de respaldo JSON/HTTPS o carpeta compartida.
+    </p>
+    <div class="form-grid">
+      <div class="field">
+        <label for="sync-endpoint">URL de sincronización (HTTPS propio)</label>
+        <input type="url" id="sync-endpoint" placeholder="https://tu-servidor.ejemplo/rancho-sync" />
+      </div>
+      <div class="field">
+        <label for="sync-token">Clave / Rancho ID</label>
+        <input type="text" id="sync-token" placeholder="Ej. rancho-tecpatan-01" />
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <button class="btn btn-primary" id="btn-sync-push" type="button">Subir Cambios (Online)</button>
+      <button class="btn" id="btn-sync-pull" type="button">Descargar Cambios</button>
+      <button class="btn btn-accent" id="btn-sync-save-cfg" type="button">Guardar Config</button>
+    </div>
+    <div class="history-item" id="sync-status-box">
+      Estado: Listo sin conexión. Cambios locales pendientes: <strong id="sync-pending-count">0</strong>.
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const DB_NAME = 'RanchoOfflineDB';
+  const DB_VERSION = 1;
+  const STORE = 'kv';
+  const STATE_KEY = 'rancho_state_v1';
+
+  const TODAY = () => new Date().toISOString().slice(0, 10);
+
+  function addDays(dateStr, days) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr + 'T12:00:00');
+    if (Number.isNaN(d.getTime())) return '';
+    d.setDate(d.getDate() + Number(days || 0));
+    return d.toISOString().slice(0, 10);
+  }
+
+  function daysBetween(startStr, endStr) {
+    if (!startStr) return 0;
+    const a = new Date(startStr + 'T12:00:00');
+    const b = new Date((endStr || TODAY()) + 'T12:00:00');
+    return Math.max(0, Math.round((b - a) / 86400000));
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  function categoryLabel(cat) {
+    const map = {
+      vaca: 'Vaca', toro: 'Toro', becerrita: 'Becerrita',
+      torito: 'Torito', novillona: 'Novillona', novillo: 'Novillo'
+    };
+    return map[cat] || cat || 'Animal';
+  }
+
+  let dbPromise = null;
+  function openDB() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve) => {
+      if (!('indexedDB' in window)) return resolve(null);
+      try {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+    return dbPromise;
+  }
+
+  async function loadPersistedState() {
+    const db = await openDB();
+    if (db) {
+      const val = await new Promise((resolve) => {
+        try {
+          const tx = db.transaction(STORE, 'readonly');
+          const req = tx.objectStore(STORE).get(STATE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch { resolve(null); }
+      });
+      if (val) return val;
+    }
+    try {
+      const raw = localStorage.getItem(STATE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return null;
+  }
+
+  async function savePersistedState(state) {
+    const db = await openDB();
+    if (db) {
+      await new Promise((resolve) => {
+        try {
+          const tx = db.transaction(STORE, 'readwrite');
+          tx.objectStore(STORE).put(state, STATE_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch { resolve(); }
+      });
+    }
+    try {
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+    } catch {}
+    updateStorageStats();
+  }
+
+  function createSeedState() {
+    const today = TODAY();
+    return {
+      potreros: [
+        { id: 'p-1', name: 'Potrero 1 - La Loma', hectares: 8, restDays: 35, grass: 'Insurgente', lastExitDate: addDays(today, -40) },
+        { id: 'p-2', name: 'Potrero 2 - El Río', hectares: 6, restDays: 30, grass: 'Mombasa', lastExitDate: addDays(today, -12) },
+        { id: 'p-3', name: 'Potrero 3 - Corral Viejo', hectares: 4, restDays: 25, grass: 'Estrella', lastExitDate: addDays(today, -5) }
+      ],
+      animals: [
+        {
+          id: 'a-1', earTag: 'MX-101', category: 'vaca', birthDate: '2021-03-14',
+          weight: 445, color: 'Pinto negro', brandText: 'R7M', parturitions: 2,
+          pregnantDate: addDays(today, -140), lastCalvingDate: '2025-11-02',
+          weaningDate: '2026-06-15', potreroId: 'p-1', status: 'activo',
+          features: 'Buena ubre, mansa. Sin incidentes.', earPhoto: '', brandPhoto: ''
+        },
+        {
+          id: 'a-2', earTag: 'MX-204', category: 'toro', birthDate: '2020-07-01',
+          weight: 690, color: 'Bayo / Cebú', brandText: 'R7M', parturitions: 0,
+          pregnantDate: '', lastCalvingDate: '', weaningDate: '',
+          potreroId: 'p-1', status: 'activo',
+          features: 'Semental principal, buen aplomo.', earPhoto: '', brandPhoto: ''
+        },
+        {
+          id: 'a-3', earTag: 'B-305', category: 'becerrita', birthDate: addDays(today, -195),
+          weight: 162, color: 'Pinto negro', brandText: 'R7M', parturitions: 0,
+          pregnantDate: '', lastCalvingDate: '', weaningDate: '',
+          potreroId: 'p-1', status: 'activo',
+          features: 'Hija de MX-101. Lista para evaluar destete.', earPhoto: '', brandPhoto: ''
+        },
+        {
+          id: 'a-4', earTag: 'N-112', category: 'novillona', birthDate: '2025-04-20',
+          weight: 310, color: 'Colorado', brandText: 'R7M', parturitions: 0,
+          pregnantDate: '', lastCalvingDate: '', weaningDate: '2025-12-01',
+          potreroId: 'p-2', status: 'activo',
+          features: 'Cicatriz leve en oreja izquierda.', earPhoto: '', brandPhoto: ''
+        }
+      ],
+      reproLogs: [
+        {
+          id: 'r-1', damId: 'a-1', damEar: 'MX-101', parturitionNum: 2,
+          serviceDate: addDays(today, -140), calvingDate: '', calfSex: '',
+          calfEar: '', weaningDate: '2026-06-15', notes: 'Gestación confirmada por palpación.'
+        }
+      ],
+      healthLogs: [
+        {
+          id: 'h-1', animalId: 'a-1', earTag: 'MX-101', type: 'desparasitante',
+          date: addDays(today, -85), product: 'Ivermectina 1% (4.5 ml)',
+          nextDueDate: addDays(today, 5), notes: 'Control garrapata y parásitos internos.'
+        },
+        {
+          id: 'h-2', animalId: 'a-3', earTag: 'B-305', type: 'vitaminacion',
+          date: addDays(today, -45), product: 'AD3E + Complejo B',
+          nextDueDate: addDays(today, 45), notes: 'Refuerzo crecimiento.'
+        }
+      ],
+      tasks: [
+        {
+          id: 't-1', title: 'Revisar cerca y bebederos de Potrero 1',
+          dueDate: today, area: 'Potrero 1', done: false, auto: false
+        }
+      ],
+      movements: [
+        {
+          id: 'm-1', potreroId: 'p-1', potreroName: 'Potrero 1 - La Loma',
+          targetLabel: 'Lote cría (MX-101, MX-204, B-305)', entryDate: addDays(today, -14), exitDate: ''
+        },
+        {
+          id: 'm-2', potreroId: 'p-2', potreroName: 'Potrero 2 - El Río',
+          targetLabel: 'N-112', entryDate: addDays(today, -9), exitDate: ''
+        }
+      ],
+      crops: [
+        {
+          id: 'c-1', plot: 'Tabla Norte', name: 'Maíz criollo', area: 4.5,
+          plantDate: addDays(today, -75), cycleDays: 125, status: 'crecimiento',
+          notes: 'Deshierbe realizado; vigilar cogollero.'
+        },
+        {
+          id: 'c-2', plot: 'Loma Baja', name: 'Sorgo forrajero', area: 3.0,
+          plantDate: addDays(today, -35), cycleDays: 85, status: 'crecimiento',
+          notes: 'Buen rebrote tras lluvia.'
+        }
+      ]
+    };
+  }
+
+  let state = createSeedState();
+  let editingAnimalId = null;
+  let draftEarPhoto = '';
+  let draftBrandPhoto = '';
+  let cameraStream = null;
+  let scanFrameId = null;
+
+  function toast(msg) {
+    const wrap = document.getElementById('toast-wrap');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => { el.remove(); }, 3400);
+  }
+
+  function updateStorageStats() {
+    const el = document.getElementById('storage-stats');
+    if (!el) return;
+    const bytes = new Blob([JSON.stringify(state)]).size;
+    const kb = (bytes / 1024).toFixed(1);
+    el.textContent = `· ${state.animals.length} cabezas · ${kb} KB locales`;
+  }
+
+  function getAlerts() {
+    const today = TODAY();
+    const alerts = [];
+
+    for (const h of state.healthLogs) {
+      if (!h.nextDueDate) continue;
+      const diff = Math.round((new Date(h.nextDueDate + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000);
+      if (diff <= 14) {
+        alerts.push({
+          id: 'auto-h-' + h.id,
+          urgent: diff <= 0,
+          title: `${h.type === 'desparasitante' ? 'Refuerzo desparasitante' : 'Refuerzo sanidad'} — Arete ${h.earTag}`,
+          meta: `${h.product || 'Aplicación'} · ${diff < 0 ? `Vencido hace ${Math.abs(diff)} días` : diff === 0 ? 'Hoy' : `En ${diff} días`} (${h.nextDueDate})`,
+          animalEar: h.earTag,
+          done: false
+        });
+      }
+    }
+
+    for (const a of state.animals) {
+      if (a.status !== 'activo') continue;
+      if (a.pregnantDate && !a.lastCalvingDate) {
+        const due = addDays(a.pregnantDate, 283);
+        const diff = Math.round((new Date(due + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000);
+        if (diff <= 21) {
+          alerts.push({
+            id: 'auto-p-' + a.id,
+            urgent: diff <= 5,
+            title: `Parto próximo — ${categoryLabel(a.category)} ${a.earTag}`,
+            meta: `Fecha estimada: ${due} (${diff <= 0 ? 'Revisar ya' : `en ${diff} días`})`,
+            animalEar: a.earTag,
+            done: false
+          });
+        }
+      }
+      if ((a.category === 'becerrita' || a.category === 'torito') && a.birthDate && !a.weaningDate) {
+        const ageDays = daysBetween(a.birthDate, today);
+        if (ageDays >= 180) {
+          alerts.push({
+            id: 'auto-w-' + a.id,
+            urgent: ageDays >= 210,
+            title: `Evaluar destete — ${categoryLabel(a.category)} ${a.earTag}`,
+            meta: `Edad actual: ${ageDays} días (~${Math.round(ageDays / 30)} meses)`,
+            animalEar: a.earTag,
+            done: false
+          });
+        }
+      }
+    }
+
+    for (const t of state.tasks) {
+      const diff = Math.round((new Date(t.dueDate + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000);
+      alerts.push({
+        id: t.id,
+        urgent: !t.done && diff <= 0,
+        title: t.title,
+        meta: `${t.area ? t.area + ' · ' : ''}Fecha: ${t.dueDate}`,
+        taskId: t.id,
+        done: Boolean(t.done)
+      });
+    }
+
+    alerts.sort((x, y) => Number(x.done) - Number(y.done) || Number(y.urgent) - Number(x.urgent));
+    return alerts;
+  }
+
+  function switchView(viewName) {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + viewName));
+    if (viewName !== 'scan') stopCamera();
+    renderAll();
+  }
+
+  function readImageFile(file, maxSide = 760) {
+    return new Promise((resolve, reject) => {
+      if (!file) return resolve('');
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        img.onerror = () => resolve(String(reader.result || ''));
+        img.src = String(reader.result || '');
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function openAnimalModal(animal = null, presetEar = '') {
+    editingAnimalId = animal ? animal.id : null;
+    document.getElementById('modal-animal-title').textContent = animal ? `Editar Animal · ${animal.earTag}` : 'Registrar Nuevo Animal';
+    document.getElementById('animal-id').value = animal ? animal.id : '';
+    document.getElementById('animal-ear').value = animal ? animal.earTag : presetEar;
+    document.getElementById('animal-category').value = animal ? animal.category : 'vaca';
+    document.getElementById('animal-birth').value = animal ? (animal.birthDate || '') : '';
+    document.getElementById('animal-weight').value = animal ? (animal.weight ?? '') : '';
+    document.getElementById('animal-color').value = animal ? (animal.color || '') : '';
+    document.getElementById('animal-brand-text').value = animal ? (animal.brandText || '') : '';
+    document.getElementById('animal-parturitions').value = animal ? (animal.parturitions ?? 0) : 0;
+    document.getElementById('animal-pregnant-date').value = animal ? (animal.pregnantDate || '') : '';
+    document.getElementById('animal-last-calving').value = animal ? (animal.lastCalvingDate || '') : '';
+    document.getElementById('animal-weaning').value = animal ? (animal.weaningDate || '') : '';
+    document.getElementById('animal-status').value = animal ? (animal.status || 'activo') : 'activo';
+    document.getElementById('animal-features').value = animal ? (animal.features || '') : '';
+
+    const potSelect = document.getElementById('animal-potrero');
+    potSelect.innerHTML = '<option value="">Sin asignar</option>' +
+      state.potreros.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+    potSelect.value = animal ? (animal.potreroId || '') : (state.potreros[0]?.id || '');
+
+    draftEarPhoto = animal ? (animal.earPhoto || '') : '';
+    draftBrandPhoto = animal ? (animal.brandPhoto || '') : '';
+    const prevEar = document.getElementById('preview-ear-photo');
+    const prevBrand = document.getElementById('preview-brand-photo');
+    prevEar.src = draftEarPhoto;
+    prevEar.classList.toggle('show', Boolean(draftEarPhoto));
+    prevBrand.src = draftBrandPhoto;
+    prevBrand.classList.toggle('show', Boolean(draftBrandPhoto));
+
+    document.getElementById('btn-delete-animal').style.display = animal ? 'inline-flex' : 'none';
+    document.getElementById('modal-animal').classList.add('open');
+  }
+
+  function closeAnimalModal() {
+    document.getElementById('modal-animal').classList.remove('open');
+  }
+
+  function openAnimalDetail(animalId) {
+    const a = state.animals.find(x => x.id === animalId);
+    if (!a) return;
+    const pot = state.potreros.find(p => p.id === a.potreroId);
+    const estCalving = a.pregnantDate && !a.lastCalvingDate ? addDays(a.pregnantDate, 283) : '';
+    const hLogs = state.healthLogs.filter(h => h.animalId === a.id || h.earTag.toLowerCase() === a.earTag.toLowerCase());
+    const rLogs = state.reproLogs.filter(r => r.damId === a.id || r.calfEar.toLowerCase() === a.earTag.toLowerCase());
+
+    document.getElementById('detail-title').textContent = `${categoryLabel(a.category)} · Arete ${a.earTag}`;
+    document.getElementById('detail-body').innerHTML = `
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div>
+          <div style="font-size:0.8rem;color:var(--muted);font-weight:700;">FOTO DE ARETE</div>
+          ${a.earPhoto ? `<img src="${a.earPhoto}" alt="Arete" style="width:100%;max-height:190px;object-fit:cover;border-radius:10px;border:1px solid var(--line);margin-top:4px;" />` : '<div class="tag" style="margin-top:6px;">Sin foto de arete</div>'}
+        </div>
+        <div>
+          <div style="font-size:0.8rem;color:var(--muted);font-weight:700;">FOTO DE FIERRO (${escapeHtml(a.brandText || 'Sin texto')})</div>
+          ${a.brandPhoto ? `<img src="${a.brandPhoto}" alt="Fierro" style="width:100%;max-height:190px;object-fit:cover;border-radius:10px;border:1px solid var(--line);margin-top:4px;" />` : '<div class="tag" style="margin-top:6px;">Sin foto de fierro</div>'}
+        </div>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div><strong>Estado:</strong> ${escapeHtml(a.status)}</div>
+        <div><strong>Potrero:</strong> ${escapeHtml(pot ? pot.name : 'Sin asignar')}</div>
+        <div><strong>Nacimiento:</strong> ${escapeHtml(a.birthDate || '—')}</div>
+        <div><strong>Peso:</strong> ${a.weight ? `${a.weight} kg` : '—'}</div>
+        <div><strong>Color:</strong> ${escapeHtml(a.color || '—')}</div>
+        <div><strong>Partos:</strong> ${a.parturitions ?? 0}</div>
+        <div><strong>Cargada desde:</strong> ${escapeHtml(a.pregnantDate || '—')}</div>
+        <div><strong>Parto probable:</strong> ${escapeHtml(estCalving || a.lastCalvingDate || '—')}</div>
+        <div><strong>Destete:</strong> ${escapeHtml(a.weaningDate || '—')}</div>
+      </div>
+      <div class="history-item" style="margin-bottom:12px;">
+        <strong>Características / Incidentes:</strong> ${escapeHtml(a.features || 'Sin observaciones.')}
+      </div>
+      <h3 style="margin:0 0 8px;font-size:0.98rem;">Historial Sanitario (${hLogs.length})</h3>
+      <div class="history-list" style="margin-bottom:12px;">
+        ${hLogs.length ? hLogs.map(h => `<div class="history-item"><strong>${escapeHtml(h.type)}</strong> · ${escapeHtml(h.date)} · ${escapeHtml(h.product || '')} ${h.nextDueDate ? `(Refuerzo: ${escapeHtml(h.nextDueDate)})` : ''}</div>`).join('') : '<div class="history-item">Sin registros sanitarios.</div>'}
+      </div>
+      <h3 style="margin:0 0 8px;font-size:0.98rem;">Historial Reproductivo (${rLogs.length})</h3>
+      <div class="history-list" style="margin-bottom:14px;">
+        ${rLogs.length ? rLogs.map(r => `<div class="history-item">Parto #${r.parturitionNum} · Servicio: ${escapeHtml(r.serviceDate || '—')} · Cría: ${escapeHtml(r.calfEar || '—')} · ${escapeHtml(r.notes || '')}</div>`).join('') : '<div class="history-item">Sin registros reproductivos.</div>'}
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn btn-primary" id="detail-edit-btn" type="button">Editar Ficha</button>
+      </div>
+    `;
+    document.getElementById('detail-edit-btn').addEventListener('click', () => {
+      document.getElementById('modal-detail').classList.remove('open');
+      openAnimalModal(a);
+    });
+    document.getElementById('modal-detail').classList.add('open');
+  }
+
+  function handleScanLookup(rawTag) {
+    const tag = String(rawTag || '').trim();
+    if (!tag) return toast('Escribe o escanea un número de arete.');
+    document.getElementById('scan-ear-input').value = tag;
+    const match = state.animals.find(a => a.earTag.toLowerCase() === tag.toLowerCase());
+    const box = document.getElementById('scan-result-card');
+    if (match) {
+      const pot = state.potreros.find(p => p.id === match.potreroId);
+      box.innerHTML = `
+        <div class="card" style="border-left:5px solid var(--ok);">
+          <div class="card-title">
+            <span>Arete encontrado: ${escapeHtml(match.earTag)} (${categoryLabel(match.category)})</span>
+            <span class="tag tag-ok">Registrado</span>
+          </div>
+          <p style="margin:0 0 10px;">Color: <strong>${escapeHtml(match.color || '—')}</strong> · Peso: <strong>${match.weight ? match.weight + ' kg' : '—'}</strong> · Fierro: <strong>${escapeHtml(match.brandText || '—')}</strong> · Potrero: <strong>${escapeHtml(pot ? pot.name : 'Sin asignar')}</strong></p>
+          <p style="margin:0 0 12px;color:var(--muted);">${escapeHtml(match.features || 'Sin incidentes reportados.')}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="scan-open-detail" type="button">Ver Ficha Completa</button>
+            <button class="btn" id="scan-open-edit" type="button">Editar / Pesar</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('scan-open-detail').addEventListener('click', () => openAnimalDetail(match.id));
+      document.getElementById('scan-open-edit').addEventListener('click', () => openAnimalModal(match));
+      toast(`Arete ${match.earTag} localizado.`);
+    } else {
+      box.innerHTML = `
+        <div class="card" style="border-left:5px solid var(--accent);">
+          <div class="card-title">
+            <span>Arete nuevo: ${escapeHtml(tag)}</span>
+            <span class="tag tag-warn">No registrado</span>
+          </div>
+          <p style="margin:0 0 12px;">Este número no está en el inventario. Regístralo ahora con su categoría, foto de arete y fierro.</p>
+          <button class="btn btn-accent" id="scan-create-now" type="button">Registrar Animal con Arete ${escapeHtml(tag)}</button>
+        </div>
+      `;
+      document.getElementById('scan-create-now').addEventListener('click', () => openAnimalModal(null, tag));
+    }
+  }
+
+  async function refreshCameraDevices() {
+    const sel = document.getElementById('camera-device-select');
+    if (!sel || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter(d => d.kind === 'videoinput');
+      if (!cams.length) return;
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">Cámara trasera (automática)</option>' + cams.map((d, idx) =>
+        `<option value="${escapeHtml(d.deviceId)}">${escapeHtml(d.label || `Cámara ${idx + 1}`)}</option>`
+      ).join('');
+      if (prev && cams.some(c => c.deviceId === prev)) sel.value = prev;
+    } catch {}
+  }
+
+  async function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return toast('La cámara no está disponible en este navegador; usa "Foto de Arete" o escribe el número.');
+    }
+    stopCamera();
+    const deviceId = document.getElementById('camera-device-select')?.value || '';
+    const attempts = [
+      deviceId ? { video: { deviceId: { exact: deviceId } } } : { video: { facingMode: { ideal: 'environment' } } },
+      { video: { facingMode: 'user' } },
+      { video: true }
+    ];
+    let stream = null;
+    for (const constraints of attempts) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        if (stream) break;
+      } catch {}
+    }
+    if (!stream) {
+      return toast('No se pudo activar la cámara; revisa permisos o usa "Foto de Arete".');
+    }
+    cameraStream = stream;
+    const video = document.getElementById('scanner-video');
+    video.srcObject = cameraStream;
+    await video.play();
+    await refreshCameraDevices();
+    document.getElementById('scanner-video-wrap').classList.add('active');
+    document.getElementById('btn-start-camera').disabled = true;
+    document.getElementById('btn-capture-frame').disabled = false;
+    document.getElementById('btn-stop-camera').disabled = false;
+
+    const hasBarcode = 'BarcodeDetector' in window;
+    const detector = hasBarcode ? new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'data_matrix'] }) : null;
+    if (detector) {
+      const tick = async () => {
+        if (!cameraStream) return;
+        try {
+          const codes = await detector.detect(video);
+          if (codes && codes.length && codes[0].rawValue) {
+            stopCamera();
+            handleScanLookup(codes[0].rawValue);
+            return;
+          }
+        } catch {}
+        scanFrameId = requestAnimationFrame(tick);
+      };
+      scanFrameId = requestAnimationFrame(tick);
+    }
+  }
+
+  function captureCameraFrame() {
+    const video = document.getElementById('scanner-video');
+    if (!cameraStream || !video || !video.videoWidth) return toast('Activa la cámara primero.');
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.min(video.videoWidth, 960);
+    canvas.height = Math.round((video.videoHeight / video.videoWidth) * canvas.width);
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    draftEarPhoto = canvas.toDataURL('image/jpeg', 0.75);
+    stopCamera();
+    const typed = document.getElementById('scan-ear-input').value.trim();
+    if (typed) {
+      handleScanLookup(typed);
+    } else {
+      openAnimalModal(null, '');
+      const prev = document.getElementById('preview-ear-photo');
+      prev.src = draftEarPhoto;
+      prev.classList.add('show');
+      toast('Foto capturada; escribe el número de arete para guardar.');
+    }
+  }
+
+  function stopCamera() {
+    if (scanFrameId) cancelAnimationFrame(scanFrameId);
+    scanFrameId = null;
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(t => t.stop());
+      cameraStream = null;
+    }
+    const wrap = document.getElementById('scanner-video-wrap');
+    if (wrap) wrap.classList.remove('active');
+    const startBtn = document.getElementById('btn-start-camera');
+    const capBtn = document.getElementById('btn-capture-frame');
+    const stopBtn = document.getElementById('btn-stop-camera');
+    if (startBtn) startBtn.disabled = false;
+    if (capBtn) capBtn.disabled = true;
+    if (stopBtn) stopBtn.disabled = true;
+  }
+
+  function drawCategoryChart() {
+    const canvas = document.getElementById('chart-categories');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const cats = ['vaca', 'toro', 'becerrita', 'torito', 'novillona', 'novillo'];
+    const counts = cats.map(c => state.animals.filter(a => a.category === c && a.status !== 'baja').length);
+    const maxVal = Math.max(1, ...counts);
+    const w = canvas.width = canvas.clientWidth || 420;
+    const h = canvas.height = 220;
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 16, padR = 16, padT = 18, padB = 38;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const gap = 10;
+    const barW = Math.max(24, (plotW - gap * (cats.length - 1)) / cats.length);
+
+    cats.forEach((c, i) => {
+      const val = counts[i];
+      const bh = (val / maxVal) * (plotH - 22);
+      const x = padL + i * (barW + gap);
+      const y = padT + plotH - bh;
+
+      ctx.fillStyle = '#1f5c35';
+      ctx.beginPath();
+      ctx.roundRect(x, y, barW, bh, [6, 6, 0, 0]);
+      ctx.fill();
+
+      ctx.fillStyle = '#172318';
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(val), x + barW / 2, y - 5);
+
+      ctx.fillStyle = '#526353';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText(categoryLabel(c).slice(0, 8), x + barW / 2, h - 14);
+    });
+  }
+
+  function renderDashboard() {
+    const active = state.animals.filter(a => a.status === 'activo');
+    const pregnant = active.filter(a => a.pregnantDate && !a.lastCalvingDate).length;
+    const alerts = getAlerts();
+    const pendingAlerts = alerts.filter(x => !x.done);
+    const occupiedPotreros = state.potreros.filter(p => state.movements.some(m => m.potreroId === p.id && !m.exitDate)).length;
+
+    document.getElementById('nav-alert-count').textContent = String(pendingAlerts.length);
+
+    document.getElementById('kpi-row').innerHTML = `
+      <div class="kpi"><div class="kpi-label">Cabezas Activas</div><div class="kpi-val">${active.length}</div><div class="kpi-sub">${state.animals.length} en total</div></div>
+      <div class="kpi"><div class="kpi-label">Gestación Activa</div><div class="kpi-val">${pregnant}</div><div class="kpi-sub">Parto est. 283 días</div></div>
+      <div class="kpi"><div class="kpi-label">Pendientes</div><div class="kpi-val">${pendingAlerts.length}</div><div class="kpi-sub">Sanidad, destete y campo</div></div>
+      <div class="kpi"><div class="kpi-label">Potreros Ocupados</div><div class="kpi-val">${occupiedPotreros}/${state.potreros.length}</div><div class="kpi-sub">${state.crops.length} siembras activas</div></div>
+    `;
+
+    const dashAlerts = document.getElementById('dash-alerts');
+    if (!pendingAlerts.length) {
+      dashAlerts.innerHTML = '<div class="tag tag-ok">Sin trabajos pendientes urgentes.</div>';
+    } else {
+      dashAlerts.innerHTML = pendingAlerts.slice(0, 5).map(al => `
+        <div class="alert-item ${al.urgent ? 'urgent' : ''}">
+          <div>
+            <div style="font-weight:700;">${escapeHtml(al.title)}</div>
+            <div style="font-size:0.82rem;color:var(--muted);">${escapeHtml(al.meta)}</div>
+          </div>
+          ${al.taskId ? `<button class="btn btn-sm btn-primary" data-complete-task="${escapeHtml(al.taskId)}" type="button">Marcar listo</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('dash-summary-lists').innerHTML = `
+      <div>
+        <div style="font-weight:700;margin-bottom:6px;">Potreros</div>
+        ${state.potreros.map(p => {
+          const occ = state.movements.some(m => m.potreroId === p.id && !m.exitDate);
+          const rest = daysBetween(p.lastExitDate, TODAY());
+          return `<div class="history-item"><strong>${escapeHtml(p.name)}</strong> · ${occ ? '<span class="tag tag-ok">Ocupado</span>' : `<span class="tag tag-warn">Descanso ${rest}d</span>`}</div>`;
+        }).join('')}
+      </div>
+      <div>
+        <div style="font-weight:700;margin-bottom:6px;">Siembras</div>
+        ${state.crops.map(c => {
+          const est = addDays(c.plantDate, c.cycleDays);
+          return `<div class="history-item"><strong>${escapeHtml(c.plot)}</strong> — ${escapeHtml(c.name)} · Cosecha est. ${escapeHtml(est)}</div>`;
+        }).join('')}
+      </div>
+    `;
+
+    drawCategoryChart();
+  }
+
+  function renderHerd() {
+    const q = (document.getElementById('herd-search').value || '').trim().toLowerCase();
+    const cat = document.getElementById('herd-filter-category').value;
+    const st = document.getElementById('herd-filter-status').value;
+
+    const list = state.animals.filter(a => {
+      if (cat && a.category !== cat) return false;
+      if (st && a.status !== st) return false;
+      if (q) {
+        const hay = `${a.earTag} ${a.brandText} ${a.color} ${a.features} ${a.category}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const tbody = document.getElementById('herd-tbody');
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="color:var(--muted);">No hay animales con ese filtro.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = list.map(a => {
+      const pot = state.potreros.find(p => p.id === a.potreroId);
+      const lastH = [...state.healthLogs].reverse().find(h => h.animalId === a.id || h.earTag.toLowerCase() === a.earTag.toLowerCase());
+      return `
+        <tr>
+          <td>${a.earPhoto ? `<img class="thumb" src="${a.earPhoto}" alt="Arete" />` : '<div class="thumb">🐄</div>'}</td>
+          <td><strong>${escapeHtml(a.earTag)}</strong><br><span style="font-size:0.78rem;color:var(--muted);">${escapeHtml(a.status)}</span></td>
+          <td>${categoryLabel(a.category)}</td>
+          <td>${escapeHtml(a.brandText || '—')}</td>
+          <td>${escapeHtml(a.color || '—')}<br><span style="font-size:0.78rem;color:var(--muted);">${a.weight ? a.weight + ' kg' : 'Sin peso'}</span></td>
+          <td>${escapeHtml(pot ? pot.name : '—')}</td>
+          <td>
+            <span style="font-size:0.8rem;">Partos: ${a.parturitions ?? 0}</span><br>
+            <span style="font-size:0.78rem;color:var(--muted);">${lastH ? escapeHtml(lastH.type + ' ' + lastH.date) : 'Sin sanidad'}</span>
+          </td>
+          <td>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button class="btn btn-sm" data-detail-animal="${escapeHtml(a.id)}" type="button">Ver</button>
+              <button class="btn btn-sm" data-edit-animal="${escapeHtml(a.id)}" type="button">Editar</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderRepro() {
+    const females = state.animals.filter(a => a.category === 'vaca' || a.category === 'novillona' || a.category === 'becerrita');
+    const sel = document.getElementById('repro-dam-id');
+    sel.innerHTML = females.map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.earTag)} (${categoryLabel(f.category)})</option>`).join('');
+
+    const tbody = document.getElementById('repro-tbody');
+    tbody.innerHTML = state.reproLogs.map(r => {
+      const est = r.serviceDate && !r.calvingDate ? addDays(r.serviceDate, 283) : '';
+      return `
+        <tr>
+          <td><strong>${escapeHtml(r.damEar)}</strong></td>
+          <td>#${r.parturitionNum}</td>
+          <td>${escapeHtml(r.serviceDate || '—')}</td>
+          <td>${escapeHtml(r.calvingDate || (est ? `Est. ${est}` : '—'))}</td>
+          <td>${escapeHtml(r.calfSex ? `${categoryLabel(r.calfSex)} (${r.calfEar || 's/n'})` : '—')}</td>
+          <td>${escapeHtml(r.weaningDate || '—')}</td>
+          <td>${escapeHtml(r.notes || '—')}</td>
+        </tr>
+      `;
+    }).join('') || '<tr><td colspan="7">Sin registros reproductivos.</td></tr>';
+  }
+
+  function renderHealthAndTasks() {
+    const sel = document.getElementById('health-animal-id');
+    sel.innerHTML = state.animals.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.earTag)} (${categoryLabel(a.category)})</option>`).join('');
+
+    const alerts = getAlerts();
+    const wrap = document.getElementById('health-tasks-list');
+    wrap.innerHTML = alerts.map(al => `
+      <div class="alert-item ${al.urgent ? 'urgent' : ''} ${al.done ? 'done' : ''}">
+        <div>
+          <div style="font-weight:700;">${escapeHtml(al.title)}</div>
+          <div style="font-size:0.82rem;color:var(--muted);">${escapeHtml(al.meta)}</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          ${al.taskId ? `<button class="btn btn-sm ${al.done ? '' : 'btn-primary'}" data-toggle-task="${escapeHtml(al.taskId)}" type="button">${al.done ? 'Reabrir' : 'Completar'}</button>` : ''}
+        </div>
+      </div>
+    `).join('') || '<div class="tag tag-ok">Todo al día.</div>';
+  }
+
+  function renderPotreros() {
+    const grid = document.getElementById('potreros-grid');
+    grid.innerHTML = state.potreros.map(p => {
+      const activeMov = state.movements.find(m => m.potreroId === p.id && !m.exitDate);
+      const restDays = daysBetween(p.lastExitDate, TODAY());
+      const pct = Math.min(100, Math.round((restDays / Math.max(1, p.restDays || 30)) * 100));
+      return `
+        <div class="potrero-card ${activeMov ? 'occupied' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
+            <div>
+              <div style="font-weight:700;font-size:1rem;">${escapeHtml(p.name)}</div>
+              <div style="font-size:0.82rem;color:var(--muted);">${p.hectares} ha · ${escapeHtml(p.grass || 'Pasto mixto')}</div>
+            </div>
+            ${activeMov ? '<span class="tag tag-ok">Ocupado</span>' : `<span class="tag tag-warn">Descanso ${restDays}d</span>`}
+          </div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <div style="font-size:0.82rem;color:var(--muted);">
+            ${activeMov ? `Entrada: ${escapeHtml(activeMov.entryDate)} · ${escapeHtml(activeMov.targetLabel)}` : `Meta descanso: ${p.restDays} días`}
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${activeMov
+              ? `<button class="btn btn-sm btn-accent" data-exit-potrero="${escapeHtml(activeMov.id)}" type="button">Registrar Salida</button>`
+              : `<button class="btn btn-sm btn-primary" data-enter-potrero="${escapeHtml(p.id)}" type="button">Meter Ganado</button>`
+            }
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const tbody = document.getElementById('movements-tbody');
+    tbody.innerHTML = [...state.movements].reverse().map(m => {
+      const days = daysBetween(m.entryDate, m.exitDate || TODAY());
+      return `
+        <tr>
+          <td><strong>${escapeHtml(m.potreroName)}</strong></td>
+          <td>${escapeHtml(m.targetLabel)}</td>
+          <td>${escapeHtml(m.entryDate)}</td>
+          <td>${m.exitDate ? escapeHtml(m.exitDate) : '<span class="tag tag-ok">Adentro</span>'}</td>
+          <td>${days} d</td>
+          <td>${!m.exitDate ? `<button class="btn btn-sm" data-exit-potrero="${escapeHtml(m.id)}" type="button">Sacar</button>` : '—'}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderCrops() {
+    const tbody = document.getElementById('crops-tbody');
+    tbody.innerHTML = state.crops.map(c => {
+      const est = addDays(c.plantDate, c.cycleDays);
+      return `
+        <tr>
+          <td><strong>${escapeHtml(c.plot)}</strong></td>
+          <td>${escapeHtml(c.name)}</td>
+          <td>${c.area} ha</td>
+          <td>${escapeHtml(c.plantDate)}</td>
+          <td>${escapeHtml(est)}</td>
+          <td><span class="tag ${c.status === 'listo' ? 'tag-ok' : 'tag-warn'}">${escapeHtml(c.status)}</span></td>
+          <td>${escapeHtml(c.notes || '—')}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderAll() {
+    renderDashboard();
+    renderHerd();
+    renderRepro();
+    renderHealthAndTasks();
+    renderPotreros();
+    renderCrops();
+    updateStorageStats();
+  }
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
+
+  document.getElementById('quick-scan-btn').addEventListener('click', () => switchView('scan'));
+  document.getElementById('quick-add-animal-btn').addEventListener('click', () => openAnimalModal());
+  document.getElementById('btn-new-animal').addEventListener('click', () => openAnimalModal());
+  document.getElementById('close-modal-animal').addEventListener('click', closeAnimalModal);
+  document.getElementById('cancel-modal-animal').addEventListener('click', closeAnimalModal);
+  document.getElementById('close-modal-detail').addEventListener('click', () => document.getElementById('modal-detail').classList.remove('open'));
+  document.getElementById('btn-new-potrero').addEventListener('click', () => document.getElementById('modal-potrero').classList.add('open'));
+  document.getElementById('close-modal-potrero').addEventListener('click', () => document.getElementById('modal-potrero').classList.remove('open'));
+  document.getElementById('btn-new-crop').addEventListener('click', () => {
+    document.getElementById('crop-date').value = TODAY();
+    document.getElementById('modal-crop').classList.add('open');
+  });
+  document.getElementById('close-modal-crop').addEventListener('click', () => document.getElementById('modal-crop').classList.remove('open'));
+  document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+  document.getElementById('animal-ear-photo').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    draftEarPhoto = await readImageFile(file);
+    const img = document.getElementById('preview-ear-photo');
+    img.src = draftEarPhoto;
+    img.classList.add('show');
+  });
+
+  document.getElementById('animal-brand-photo').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    draftBrandPhoto = await readImageFile(file);
+    const img = document.getElementById('preview-brand-photo');
+    img.src = draftBrandPhoto;
+    img.classList.add('show');
+  });
+
+  document.getElementById('animal-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const earTag = document.getElementById('animal-ear').value.trim();
+    if (!earTag) return;
+
+    const record = {
+      id: editingAnimalId || ('a-' + Date.now()),
+      earTag,
+      category: document.getElementById('animal-category').value,
+      birthDate: document.getElementById('animal-birth').value,
+      weight: Number(document.getElementById('animal-weight').value || 0),
+      color: document.getElementById('animal-color').value.trim(),
+      brandText: document.getElementById('animal-brand-text').value.trim(),
+      parturitions: Number(document.getElementById('animal-parturitions').value || 0),
+      pregnantDate: document.getElementById('animal-pregnant-date').value,
+      lastCalvingDate: document.getElementById('animal-last-calving').value,
+      weaningDate: document.getElementById('animal-weaning').value,
+      potreroId: document.getElementById('animal-potrero').value,
+      status: document.getElementById('animal-status').value,
+      features: document.getElementById('animal-features').value.trim(),
+      earPhoto: draftEarPhoto,
+      brandPhoto: draftBrandPhoto
+    };
+
+    if (editingAnimalId) {
+      state.animals = state.animals.map(a => a.id === editingAnimalId ? record : a);
+      toast(`Ficha de ${earTag} actualizada.`);
+    } else {
+      state.animals.unshift(record);
+      toast(`Animal ${earTag} registrado.`);
+    }
+
+    await savePersistedState(state);
+    closeAnimalModal();
+    renderAll();
+  });
+
+  document.getElementById('btn-delete-animal').addEventListener('click', async () => {
+    if (!editingAnimalId) return;
+    state.animals = state.animals.filter(a => a.id !== editingAnimalId);
+    await savePersistedState(state);
+    closeAnimalModal();
+    renderAll();
+    toast('Animal eliminado.');
+  });
+
+  document.getElementById('herd-tbody').addEventListener('click', (e) => {
+    const det = e.target.closest('[data-detail-animal]');
+    const ed = e.target.closest('[data-edit-animal]');
+    if (det) openAnimalDetail(det.dataset.detailAnimal);
+    if (ed) {
+      const a = state.animals.find(x => x.id === ed.dataset.editAnimal);
+      if (a) openAnimalModal(a);
+    }
+  });
+
+  ['herd-search', 'herd-filter-category', 'herd-filter-status'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderHerd);
+    document.getElementById(id).addEventListener('change', renderHerd);
+  });
+
+  document.getElementById('btn-start-camera').addEventListener('click', startCamera);
+  document.getElementById('btn-stop-camera').addEventListener('click', stopCamera);
+  document.getElementById('btn-scan-lookup').addEventListener('click', () => handleScanLookup(document.getElementById('scan-ear-input').value));
+  document.getElementById('btn-scan-register').addEventListener('click', () => openAnimalModal(null, document.getElementById('scan-ear-input').value.trim()));
+  document.getElementById('scan-photo-input').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const dataUrl = await readImageFile(file);
+    draftEarPhoto = dataUrl;
+    const typed = document.getElementById('scan-ear-input').value.trim();
+    if (typed) {
+      handleScanLookup(typed);
+    } else {
+      openAnimalModal(null, '');
+      const prev = document.getElementById('preview-ear-photo');
+      prev.src = dataUrl;
+      prev.classList.add('show');
+      toast('Foto cargada; ingresa el número de arete para guardar.');
+    }
+  });
+
+  document.getElementById('repro-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const damId = document.getElementById('repro-dam-id').value;
+    const dam = state.animals.find(a => a.id === damId);
+    if (!dam) return;
+
+    const serviceDate = document.getElementById('repro-service-date').value;
+    const calvingDate = document.getElementById('repro-calving-date').value;
+    const calfSex = document.getElementById('repro-calf-sex').value;
+    const calfEar = document.getElementById('repro-calf-ear').value.trim();
+    const weaningDate = document.getElementById('repro-weaning-date').value;
+    const notes = document.getElementById('repro-notes').value.trim();
+
+    const nextPart = (dam.parturitions || 0) + (calvingDate ? 1 : 0);
+    dam.pregnantDate = calvingDate ? '' : serviceDate;
+    if (calvingDate) {
+      dam.parturitions = nextPart;
+      dam.lastCalvingDate = calvingDate;
+    }
+    if (weaningDate) dam.weaningDate = weaningDate;
+
+    state.reproLogs.unshift({
+      id: 'r-' + Date.now(),
+      damId: dam.id,
+      damEar: dam.earTag,
+      parturitionNum: calvingDate ? nextPart : (dam.parturitions || 0) + 1,
+      serviceDate,
+      calvingDate,
+      calfSex,
+      calfEar,
+      weaningDate,
+      notes
+    });
+
+    if (calvingDate && calfSex && calfEar) {
+      state.animals.unshift({
+        id: 'a-' + Date.now() + '-c',
+        earTag: calfEar,
+        category: calfSex,
+        birthDate: calvingDate,
+        weight: 35,
+        color: dam.color,
+        brandText: dam.brandText,
+        parturitions: 0,
+        pregnantDate: '',
+        lastCalvingDate: '',
+        weaningDate: '',
+        potreroId: dam.potreroId,
+        status: 'activo',
+        features: `Cría de ${dam.earTag}. ${notes}`,
+        earPhoto: '',
+        brandPhoto: ''
+      });
+    }
+
+    await savePersistedState(state);
+    e.target.reset();
+    renderAll();
+    toast('Registro reproductivo guardado.');
+  });
+
+  document.getElementById('health-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const animalId = document.getElementById('health-animal-id').value;
+    const animal = state.animals.find(a => a.id === animalId);
+    if (!animal) return;
+    const date = document.getElementById('health-date').value;
+    const days = Number(document.getElementById('health-next-days').value || 0);
+    state.healthLogs.unshift({
+      id: 'h-' + Date.now(),
+      animalId: animal.id,
+      earTag: animal.earTag,
+      type: document.getElementById('health-type').value,
+      date,
+      product: document.getElementById('health-product').value.trim(),
+      nextDueDate: days > 0 ? addDays(date, days) : '',
+      notes: document.getElementById('health-notes').value.trim()
+    });
+    await savePersistedState(state);
+    e.target.reset();
+    document.getElementById('health-date').value = TODAY();
+    renderAll();
+    toast('Aplicación sanitaria registrada.');
+  });
+
+  document.getElementById('task-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    state.tasks.unshift({
+      id: 't-' + Date.now(),
+      title: document.getElementById('task-title').value.trim(),
+      dueDate: document.getElementById('task-due').value,
+      area: document.getElementById('task-area').value.trim(),
+      done: false
+    });
+    await savePersistedState(state);
+    e.target.reset();
+    document.getElementById('task-due').value = TODAY();
+    renderAll();
+    toast('Recordatorio agregado.');
+  });
+
+  async function toggleTask(taskId) {
+    const t = state.tasks.find(x => x.id === taskId);
+    if (!t) return;
+    t.done = !t.done;
+    await savePersistedState(state);
+    renderAll();
+  }
+
+  document.addEventListener('click', async (e) => {
+    const doneBtn = e.target.closest('[data-complete-task]');
+    const togBtn = e.target.closest('[data-toggle-task]');
+    const entBtn = e.target.closest('[data-enter-potrero]');
+    const extBtn = e.target.closest('[data-exit-potrero]');
+
+    if (doneBtn) await toggleTask(doneBtn.dataset.completeTask);
+    if (togBtn) await toggleTask(togBtn.dataset.toggleTask);
+
+    if (entBtn) {
+      const pot = state.potreros.find(p => p.id === entBtn.dataset.enterPotrero);
+      if (!pot) return;
+      const tags = state.animals.filter(a => a.status === 'activo' && a.potreroId === pot.id).map(a => a.earTag);
+      state.movements.push({
+        id: 'm-' + Date.now(),
+        potreroId: pot.id,
+        potreroName: pot.name,
+        targetLabel: tags.length ? tags.join(', ') : 'Lote general',
+        entryDate: TODAY(),
+        exitDate: ''
+      });
+      await savePersistedState(state);
+      renderAll();
+      toast(`Entrada registrada en ${pot.name}.`);
+    }
+
+    if (extBtn) {
+      const mov = state.movements.find(m => m.id === extBtn.dataset.exitPotrero);
+      if (!mov) return;
+      mov.exitDate = TODAY();
+      const pot = state.potreros.find(p => p.id === mov.potreroId);
+      if (pot) pot.lastExitDate = TODAY();
+      await savePersistedState(state);
+      renderAll();
+      toast('Salida de potrero registrada.');
+    }
+  });
+
+  document.getElementById('potrero-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    state.potreros.push({
+      id: 'p-' + Date.now(),
+      name: document.getElementById('potrero-name').value.trim(),
+      hectares: Number(document.getElementById('potrero-ha').value || 1),
+      restDays: Number(document.getElementById('potrero-rest').value || 30),
+      grass: document.getElementById('potrero-grass').value.trim(),
+      lastExitDate: addDays(TODAY(), -30)
+    });
+    await savePersistedState(state);
+    document.getElementById('modal-potrero').classList.remove('open');
+    e.target.reset();
+    renderAll();
+    toast('División de potrero creada.');
+  });
+
+  document.getElementById('crop-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    state.crops.unshift({
+      id: 'c-' + Date.now(),
+      plot: document.getElementById('crop-plot').value.trim(),
+      name: document.getElementById('crop-name').value.trim(),
+      area: Number(document.getElementById('crop-area').value || 1),
+      plantDate: document.getElementById('crop-date').value,
+      cycleDays: Number(document.getElementById('crop-cycle').value || 120),
+      status: document.getElementById('crop-status').value,
+      notes: document.getElementById('crop-notes').value.trim()
+    });
+    await savePersistedState(state);
+    document.getElementById('modal-crop').classList.remove('open');
+    e.target.reset();
+    renderAll();
+    toast('Siembra registrada.');
+  });
+
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rancho-respaldo-${TODAY()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Respaldo JSON descargado.');
+  });
+
+  document.getElementById('input-import-json').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!parsed || !Array.isArray(parsed.animals)) throw new Error('Formato inválido');
+      state = { ...createSeedState(), ...parsed };
+      await savePersistedState(state);
+      renderAll();
+      toast('Respaldo restaurado correctamente.');
+    } catch {
+      toast('No se pudo leer el archivo JSON.');
+    }
+  });
+
+  (async () => {
+    const capEl = document.getElementById('scanner-capability');
+    capEl.textContent = ('BarcodeDetector' in window) ? 'Cámara + lector de códigos listo' : 'Cámara + foto + captura manual';
+    document.getElementById('health-date').value = TODAY();
+    document.getElementById('task-due').value = TODAY();
+    document.getElementById('repro-service-date').value = TODAY();
+
+    const saved = await loadPersistedState();
+    if (saved && Array.isArray(saved.animals)) {
+      state = { ...createSeedState(), ...saved };
+    } else {
+      await savePersistedState(state);
+    }
+    renderAll();
+
+  const SYNC_CFG_KEY = 'rancho_sync_cfg_v1';
+  let pendingSyncCount = 0;
+
+  function loadSyncCfg() {
+    try { return JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || '{}'); } catch { return {}; }
+  }
+  function saveSyncCfg(cfg) {
+    try { localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(cfg)); } catch {}
+  }
+  function updateNetBadge() {
+    const online = navigator.onLine;
+    const badge = document.getElementById('net-status-badge');
+    if (badge) badge.textContent = online ? 'Online' : 'Offline';
+    const cnt = document.getElementById('sync-pending-count');
+    if (cnt) cnt.textContent = String(pendingSyncCount);
+  }
+
+  document.getElementById('btn-capture-frame').addEventListener('click', captureCameraFrame);
+  document.getElementById('btn-open-sync').addEventListener('click', () => {
+    const cfg = loadSyncCfg();
+    document.getElementById('sync-endpoint').value = cfg.endpoint || '';
+    document.getElementById('sync-token').value = cfg.token || '';
+    updateNetBadge();
+    document.getElementById('modal-sync').classList.add('open');
+  });
+  document.getElementById('close-modal-sync').addEventListener('click', () => document.getElementById('modal-sync').classList.remove('open'));
+  document.getElementById('btn-sync-save-cfg').addEventListener('click', () => {
+    saveSyncCfg({
+      endpoint: document.getElementById('sync-endpoint').value.trim(),
+      token: document.getElementById('sync-token').value.trim()
+    });
+    toast('Configuración de sincronización guardada.');
+  });
+
+  async function pushSync() {
+    const cfg = loadSyncCfg();
+    if (!navigator.onLine) {
+      pendingSyncCount += 1;
+      updateNetBadge();
+      return toast('Sin internet: cambio en cola para cuando vuelva la señal.');
+    }
+    if (!cfg.endpoint || !cfg.endpoint.startsWith('https://')) {
+      return toast('Configura una URL HTTPS válida o usa Respaldar/Restaurar JSON.');
+    }
+    try {
+      const res = await fetch(cfg.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ranchId: cfg.token || 'default', updatedAt: new Date().toISOString(), state })
+      });
+      if (!res.ok) throw new Error('HTTP');
+      pendingSyncCount = 0;
+      updateNetBadge();
+      toast('Datos sincronizados en la nube.');
+    } catch {
+      pendingSyncCount += 1;
+      updateNetBadge();
+      toast('No se pudo conectar al servidor; tus datos siguen seguros localmente.');
+    }
+  }
+
+  async function pullSync() {
+    const cfg = loadSyncCfg();
+    if (!navigator.onLine) return toast('Sin internet para descargar cambios.');
+    if (!cfg.endpoint || !cfg.endpoint.startsWith('https://')) {
+      return toast('Configura una URL HTTPS válida o usa Restaurar JSON.');
+    }
+    try {
+      const sep = cfg.endpoint.includes('?') ? '&' : '?';
+      const res = await fetch(`${cfg.endpoint}${sep}ranchId=${encodeURIComponent(cfg.token || 'default')}`);
+      if (!res.ok) throw new Error('HTTP');
+      const payload = await res.json();
+      const incoming = payload && payload.state ? payload.state : payload;
+      if (!incoming || !Array.isArray(incoming.animals)) throw new Error('Formato');
+      state = { ...createSeedState(), ...incoming };
+      await savePersistedState(state);
+      pendingSyncCount = 0;
+      renderAll();
+      toast('Cambios descargados y fusionados.');
+    } catch {
+      toast('No se pudo descargar desde el servidor.');
+    }
+  }
+
+  document.getElementById('btn-sync-push').addEventListener('click', pushSync);
+  document.getElementById('btn-sync-pull').addEventListener('click', pullSync);
+  window.addEventListener('online', () => { updateNetBadge(); toast('Conexión recuperada: ya puedes sincronizar.'); });
+  window.addEventListener('offline', () => { updateNetBadge(); toast('Modo sin internet activado.'); });
+  refreshCameraDevices();
+  updateNetBadge();
+
+  })();
+})();
+</script>
+</body>
+</html>
